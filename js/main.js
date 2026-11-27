@@ -87,6 +87,7 @@ bgToggle.addEventListener('click', () => {
     const ROWS = 4;
     // Works の並び（新しい順）どおりに列挙。4段へ順番に配っていくので各段に作品が散る
     const tiles = [
+        '4ORDERS_Stage1', '4ORDERS_Stage2', '4ORDERS_Stage3', '4ORDERS_Stage4',
         'JumpBeat_Title', 'JumpBeat_GamePlay', 'JumpBeat_Climb',
         'PettanMaker_Title2', 'PettanMaker_Title', 'PettanMaker_ConceptArt', 'PettanMaker_Logo',
         'PettanMaker_GamePlay', 'PettanMaker_Sticker', 'PettanMaker_Clear',
@@ -409,15 +410,27 @@ const workData = {
     'fourorders': {
         title: { ja: '4ORDERS', en: '4ORDERS' },
         year: '2026',
-        tags: [{ ja: 'インターンシップ制作', en: 'Internship' }],
+        period: { ja: '2週間', en: '2 weeks' },
+        team: { ja: '2人', en: '2 members' },
+        tags: ['Unity', 'C#', { ja: 'インターンシップ制作', en: 'Internship' }],
         award: null,
-        env: '',
+        role: {
+            ja: 'ゲーム本編のシステム全般（ターン進行、指示パネルUI、ギミック、プレイヤー演出、カメラ操作、ライフ管理、ステージ制作用エディタ拡張）',
+            en: 'Core gameplay systems overall (turn progression, command panel UI, gimmicks, player animations, camera control, life management, stage-building editor extensions)'
+        },
+        env: 'Unity / Visual Studio / Claude Code Pro',
         desc: {
-            ja: 'インターンシップで制作したゲーム。',
-            en: 'A game I built during an internship.'
+            ja: '1ターンに4枚の指示パネル（↑↓←→・Uターン・STOP）を並べてロボットを動かし、ゴールを目指すスマートフォン向け3Dパズルゲーム。パネルは左から順に1つずつ実行され、ロボットは壁に当たるまで進み続ける。壁に当たると次の指示へ移り、STOPを置くとそこでターンが終了する。Uターンはロボットの今の向きを基準に反転するため、同じパネルでも置く位置によって結果が変わる。ステージに落ちているパネルは通過すると拾えて次のターンから使えるが、手持ちが4枚を切ると詰みになるため、拾う順番も含めて手順を組み立てる必要がある。穴に落ちるとミスとなり、全ステージ共通のライフ（最大5・時間経過で回復）が減る。チュートリアル10ステージを含む全35ステージ構成。\n\nインターンシップにて2人チーム・2週間で制作し、自分はゲーム本編のシステム全般を担当した。ターン進行と1歩ごとの移動判定、画面下の指示パネルUI（タップ／ドラッグでの配置・入れ替え、4種のスキン切り替え）、ロボットの移動・落下・クリア演出、ドラッグ回転とピンチ拡大によるカメラ操作、ライフ管理を実装している。ギミックはスイッチの信号（A〜D）で連動するドアとベルトコンベア（向きが逆転する種類／停止する種類）、1ターンごとに床と穴が入れ替わる切り替え床、ターン終了時に流れる丸太と、それに乗って川の端から反対側の端へ回り込む挙動までを担当した。ステージの初期状態（StageAsset）とゲーム中に変化する状態（StageGimmicks）を分けて持たせることで、リトライやミス時の巻き戻しを状態のスナップショットから復元できる構成にしている。\n\nあわせてステージ制作用のエディタ拡張も作成した。Inspector上でマス目をクリック／ドラッグして床・壁・穴・パネル・各ギミックを塗り、信号や川の向きを設定できるほか、アセット「MAST」でシーンに並べた3D部品の配置から地形を読み込むこともできる。手持ち不足などの問題はInspector上で警告し、ステージ選択画面に表示する斜め俯瞰のサムネイルもボタン1つで生成できるようにして、ステージ追加の手間を減らした。',
+            en: 'A 3D puzzle game for smartphones where you line up four command panels per turn (↑ ↓ ← →, U-turn, STOP) to guide a robot to the goal. Panels execute one at a time from left to right, and the robot keeps moving until it hits a wall — at which point it moves on to the next command. Placing STOP ends the turn right there. U-turn reverses relative to the robot\'s current facing, so the same panel produces different results depending on where it sits in the sequence. Panels lying on the stage are picked up when the robot passes over them and become usable from the next turn, but if your hand drops below four panels you are stuck — so the order in which you collect them is part of the puzzle. Falling into a hole counts as a miss and costs one life from a shared pool (up to 5, recovering over time). The game has 35 stages in total, including 10 tutorial stages.\n\nThe game was built in two weeks by a two-person team during an internship, and I was responsible for the core gameplay systems: turn progression and per-step movement checks, the command panel UI at the bottom of the screen (tap/drag placement and swapping, four switchable skins), robot movement/fall/clear animations, camera control with drag-to-rotate and pinch-to-zoom, and life management. On the gimmick side, I implemented doors and conveyor belts linked to switch signals (A–D) — with belts that either reverse or stop — toggling floors that swap between floor and hole every turn, and logs that drift downstream at the end of each turn, including carrying the robot and wrapping around from one end of the river to the other. The stage\'s initial state (StageAsset) and its in-game state (StageGimmicks) are kept separate, so retries and misses can be rolled back from a state snapshot.\n\nI also built editor extensions for stage creation. In the Inspector, you can click or drag over a grid to paint floors, walls, holes, panels, and gimmicks, and set signals and river directions; terrain can also be imported from 3D parts laid out in the scene with the MAST asset. The Inspector warns about issues such as an insufficient starting hand, and the angled overhead thumbnails used on the stage select screen can be generated with a single button — cutting down the work of adding new stages.'
         },
         video: { type: 'placeholder', src: '' },
-        screenshots: [],
+        screenshots: [
+            'images/4ORDERS_Stage1.webp',
+            'images/4ORDERS_Stage2.webp',
+            'images/4ORDERS_Stage3.webp',
+            'images/4ORDERS_Stage4.webp',
+            'images/4ORDERS_Icon.webp'
+        ],
         download: '',
     },
     'jump-beat': {
