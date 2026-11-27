@@ -426,6 +426,9 @@ const workData = {
         video: { type: 'placeholder', src: '' },
         screenshots: [
             'images/4ORDERS_Icon.webp',
+            'images/4ORDERS_Title.webp',
+            'images/4ORDERS_GamePlay.webp',
+            'images/4ORDERS_Clear.webp',
             'images/4ORDERS_Stage1.webp',
             'images/4ORDERS_Stage2.webp',
             'images/4ORDERS_Stage3.webp',
