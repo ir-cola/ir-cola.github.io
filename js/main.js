@@ -425,11 +425,11 @@ const workData = {
         },
         video: { type: 'placeholder', src: '' },
         screenshots: [
+            'images/4ORDERS_Icon.webp',
             'images/4ORDERS_Stage1.webp',
             'images/4ORDERS_Stage2.webp',
             'images/4ORDERS_Stage3.webp',
-            'images/4ORDERS_Stage4.webp',
-            'images/4ORDERS_Icon.webp'
+            'images/4ORDERS_Stage4.webp'
         ],
         download: '',
     },
@@ -791,7 +791,7 @@ document.querySelectorAll('.work-card[data-work]').forEach(card => {
     const AUTO_MS = 5000;
 
     // ピックアップに出す作品（固定・年は関係なし）
-    const featured = ['jump-beat', 'pettan-maker', 'rm-engine', 'sd-mcp'].filter(id => workData[id]);
+    const featured = ['fourorders', 'jump-beat', 'pettan-maker', 'rm-engine', 'sd-mcp'].filter(id => workData[id]);
     let pos = 0;     // 3連トラック上の位置（中央コピー基準）
     let n = 0;       // 件数
     let autoTimer = null;
