@@ -1257,6 +1257,18 @@ section {
     border-radius: 4px;
     object-fit: cover;
 }
+/* 動画が複数ある作品は縦に並べる（1 本のときは従来どおり） */
+.work-detail-video.is-multi {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.work-detail-video-label {
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+}
 /* 動画が無い作品のサムネ画像はトリミングせず全体を表示（背景は黒で letterbox） */
 .work-detail-video img.work-detail-video-thumb {
     object-fit: contain;
