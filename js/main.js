@@ -471,7 +471,10 @@ const workData = {
             ja: '敵をつぶしてシールにし、そのシールをからだに貼ることで効果を発動してボスを倒していく3Dアクションゲーム。ステージごとに童話をモチーフにした世界観が用意されており、STAGE1は「不思議の国のアリス」をテーマに、ボスとして「ハートの女王」が登場する。HAL東京の3年次チーム制作（NullPointerGames）として現在開発中。',
             en: 'A 3D action game where you defeat enemies, turn them into stickers, and stick them onto your body to activate their effects and take down bosses. Each stage is themed around a fairy tale — STAGE 1 is inspired by "Alice in Wonderland," featuring the Queen of Hearts as a boss. Currently in development as a 3rd-year team project at HAL Tokyo (NullPointerGames).'
         },
-        video: { type: 'youtube', src: 'https://www.youtube.com/embed/9PdWgWWiGE8' },
+        video: [
+            { type: 'youtube', src: 'https://www.youtube.com/embed/9PdWgWWiGE8' },
+            { type: 'youtube', src: 'https://www.youtube.com/embed/ef91wyzuiFE' }
+        ],
         screenshots: [
             'images/PettanMaker_Title2.webp',
             'images/PettanMaker_Title.webp',
@@ -519,6 +522,41 @@ const workData = {
     },
 };
 
+// 動画 1 本ぶんの要素を作る。multi = 同じ作品に複数本あるとき
+//   ・label（{ja,en} または文字列）があれば見出しを出す
+//   ・複数本あるときは自動再生しない（2 本同時に鳴らさないため）
+function buildVideoItem(vid, workId, lang, multi) {
+    const wrap = document.createElement('div');
+    wrap.className = 'work-detail-video-item';
+    if (vid.label) {
+        const cap = document.createElement('div');
+        cap.className = 'work-detail-video-label';
+        cap.textContent = typeof vid.label === 'object' ? vid.label[lang] : vid.label;
+        wrap.appendChild(cap);
+    }
+    let el;
+    if (vid.type === 'video') {
+        el = document.createElement('video');
+        el.src = vid.src;
+        el.controls = true;
+        el.autoplay = !multi;
+    } else if (vid.type === 'gif') {
+        el = document.createElement('img');
+        el.src = vid.src;
+        el.alt = workId;
+    } else {   // youtube
+        el = document.createElement('iframe');
+        el.src = vid.src;
+        el.width = '100%';
+        el.height = '100%';
+        el.frameBorder = '0';
+        el.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        el.allowFullscreen = true;
+    }
+    wrap.appendChild(el);
+    return wrap;
+}
+
 function openModal(workId) {
     const data = workData[workId];
     if (!data) return;
@@ -529,11 +567,13 @@ function openModal(workId) {
     modal.querySelector('.work-detail-title').textContent =
         typeof data.title === 'object' ? data.title[lang] : data.title;
 
-    // 動画エリア
+    // 動画エリア（video は単体オブジェクトと配列のどちらも受け付ける）
     const videoArea = modal.querySelector('.work-detail-video');
     videoArea.innerHTML = '';
-    const vid = data.video;
-    if (!vid || vid.type === 'placeholder' || !vid.src) {
+    const vids = (Array.isArray(data.video) ? data.video : [data.video])
+        .filter(v => v && v.type !== 'placeholder' && v.src);
+    videoArea.classList.toggle('is-multi', vids.length > 1);
+    if (vids.length === 0) {
         // 動画が無い作品は、1枚目のサムネ画像をそのまま動画欄に表示（無ければ「準備中…」）
         if (data.screenshots && data.screenshots.length > 0) {
             const img = document.createElement('img');
@@ -544,21 +584,8 @@ function openModal(workId) {
         } else {
             videoArea.innerHTML = '<div class="media-placeholder">' + (currentLang === 'ja' ? '準備中…' : 'Coming soon...') + '</div>';
         }
-    } else if (vid.type === 'video') {
-        const v = document.createElement('video');
-        v.src = vid.src; v.controls = true; v.autoplay = true;
-        videoArea.appendChild(v);
-    } else if (vid.type === 'gif') {
-        const img = document.createElement('img');
-        img.src = vid.src; img.alt = workId;
-        videoArea.appendChild(img);
-    } else if (vid.type === 'youtube') {
-        const iframe = document.createElement('iframe');
-        iframe.src = vid.src; iframe.width = '100%'; iframe.height = '100%';
-        iframe.frameBorder = '0';
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-        iframe.allowFullscreen = true;
-        videoArea.appendChild(iframe);
+    } else {
+        vids.forEach(v => videoArea.appendChild(buildVideoItem(v, workId, lang, vids.length > 1)));
     }
 
     // タグ
@@ -716,11 +743,9 @@ function openModal(workId) {
 function closeModal() {
     closeLightbox();
     // 再生中の動画を停止
-    const video = modal.querySelector('video');
-    if (video) { video.pause(); video.currentTime = 0; }
-    // YouTube等の埋め込みは src を外さないと閉じても再生が続くため停止
-    const frame = modal.querySelector('.work-detail-video iframe');
-    if (frame) frame.removeAttribute('src');
+    modal.querySelectorAll('video').forEach(v => { v.pause(); v.currentTime = 0; });
+    // YouTube等の埋め込みは src を外さないと閉じても再生が続くため停止（複数本あるので全部）
+    modal.querySelectorAll('.work-detail-video iframe').forEach(f => f.removeAttribute('src'));
     modal.classList.remove('active');
     document.body.style.overflowY = '';
     if (location.hash.startsWith('#work-')) {
