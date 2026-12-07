@@ -16,6 +16,9 @@
     var finalScoreEl = document.getElementById('game-final-score');
     var nameInput = document.getElementById('game-name');
     var startBtn = document.getElementById('game-start-btn');
+    // START ボタンをコメントアウトしている間はミニゲームごと隠す（#minigame でも開かない）。
+    // 戻すときは index.html のボタンのコメントを外すだけでよい。
+    var gameHidden = !startBtn;
     var submitBtn = document.getElementById('game-submit-btn');
     var skipBtn = document.getElementById('game-skip-btn');
     var rankingList = document.getElementById('game-ranking-list');
@@ -3287,6 +3290,7 @@
 
     // URLハッシュ #minigame でミニゲームを開く（works モーダルの #work- と同方式）
     function checkGameHash() {
+        if (gameHidden) return;
         if (location.hash === '#minigame') {
             if (!modal.classList.contains('active')) openGameModal();
         } else if (modal.classList.contains('active')) {
@@ -3390,7 +3394,7 @@
     })();
 
     // ===== Event Listeners =====
-    startBtn.addEventListener('click', openGameModal);
+    if (startBtn) startBtn.addEventListener('click', openGameModal);
     modalClose.addEventListener('click', closeGameModal);
     modalBackdrop.addEventListener('click', closeGameModal);
 
