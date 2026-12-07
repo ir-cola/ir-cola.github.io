@@ -164,162 +164,34 @@
 
 ※ GAMMA+ はモーダル動画欄が「準備中…」になる（screenshots / video 未追加）。RM Engine は screenshots[0]=Logo がモーダル動画欄にも自動表示される
 
-## 隠しミニゲーム（東方風シューティング）
-- フッターの START ボタンから起動。専用URL `#minigame` でも直接起動・共有可能（開閉で `history.replaceState`、load/hashchange の `checkGameHash` で同期）
-- HTML5 Canvas + JavaScript（640x480、4:3、東方原作スタイルのフィールド+HUD）
-- 構成: js/game.js, js/game-firebase.js, css/game.css, assets/game/（スプライト素材）
-- Firebase Firestore によるオンラインランキング（localStorage ミラー＋フォールバック付き）
-  - 送信: Firebase成否に関わらず常にlocalStorageにもミラー保存
-  - 取得: `where('difficulty','==',x)` のみでFirestoreから取得し、score降順ソート・件数制限はクライアント側で実施（複合インデックス不要）。結果にlocal側の直近送信分を name+score キーで重複除去マージ
-  - Firebase読込/書込失敗は `console.error('[Ranking] ...')` で可視化
-  - セキュリティ: `firestore.rules` でスキーマ・型・値域（name 1-12文字 / score 0-99999999 int / difficulty ∈ {easy,normal,hard,lunatic} / date == request.time）を縛り、update/delete は全面禁止。クライアント側でも `submitScore` で同じ値域に丸める二重防御。Firebase App Check (reCAPTCHA v3) を index.html に組み込み済み（`APP_CHECK_SITE_KEY` が空の間は無効、Site Key を入れると自動有効化）
-  - Firebase Web SDK の apiKey は Firebase の設計上「公開前提」（プロジェクト識別子であって認可キーではない）。隠すのではなく Security Rules + App Check で防御する方針
-- 4難易度（Easy/Normal/Hard/Lunatic）。ボスHPは固定600（難易度非依存）。Normalを基準(=1.0)に東方準拠で再設計した `DIFF`：弾幕密度（bullets: 0.55/1.0/1.45/1.95）、発射間隔倍率（fireRateMul: 1.5/1.0/0.74/0.6 ＝ 小さいほど速射。発射間隔 = 基準F × fireRateMul）、弾速（speed: 0.82/1.0/1.18/1.35）、自機狙い弾数（aimedCount: 1/3/5/7）、連射弾数（wayCount: 3/5/7/9）。発射間隔は従来 `基準F / bullets` だったが、密度と発射頻度を分離するため `基準F × fireRateMul` に変更（Normalは数値上現状維持）
-- 難易度配色: Easy=緑 #44ff44 / Normal=青 #44aaff / Hard=赤 #ff4444 / Lunatic=紫 #c466ff。難易度選択ボタン・ランキングタブ・HUDのSTAGE表示すべてで共通（JS側 `DIFF_COLORS` も同値）
-- ランキング画面レイアウト: 難易度タブを左に縦並び（`.ranking-body` flex 内、tabs幅84px）、右にスコアリストを表示。Back/Retry/Title などのボタンは `.ranking-body` の下に `text-align: right` で右下配置
-- ランキング表示件数: クリア後（`rankingFrom === 'gameover'`）は上位3名＋「その時の結果」（`lastResult` を保持、上位3外なら末尾に別行 `.rank-own-extra` で実順位付き追加、上位3内なら該当行を `.rank-own` でハイライト）。タイトルメニューからは上位10名。`loadRanking` が `rankingFrom`/`lastResult` を見て件数と自スコア表示を切替
-- スマホ対応スクロール: `.game-canvas-wrap` の `overflow:hidden` で低い画面だと overlay 内がクリップされるため、`#game-ranking-screen` に `max-height:100% + overflow-y:auto`、`.practice-list` は従来どおり内部スクロール（両方 `-webkit-overflow-scrolling: touch`）
-- モバイル対応（スライドパッド + BOMB/SLOWボタン、自動発射、キャンバス直下・詳細情報の上に配置）。表示条件は `@media (hover: none) and (pointer: coarse)` のタッチ端末のみ（PCで窓を狭めても出ない）
-- HUD英語表記: HI SCORE, SCORE, PLAYER, BOMB, POWER, GRAZE, STAGE
-- ゲーム情報レイアウト（2カラム grid）:
-  - 左: 操作方法 / 制作年 / 開発環境 / 使用素材
-  - 右: スクリーンショット（4:3 枠、現状は「準備中…」プレースホルダ）/ 概要
-- `.game-body` の padding-top を 56px に拡大し、ウィンドウ幅が細い時に右上の閉じる×ボタンが canvas（HUD領域）と重ならないように調整済み（モバイル時も padding-top: 56px を維持）
+## 隠しミニゲーム（ROCKET CLIMB）
+**2026-12に旧「東方風シューティング」を全面的に置き換えた。** 東方由来の要素（弾幕スプライト「東方風弾幕素材 Ver.3」・陰陽玉 `option_orb.png`・夢想封印・スペルカード・Lunatic 等）はゲームごと廃止。`assets/game/*.png` は全削除し、残しているのは効果音 `se_decide.mp3` / `se_select.mp3` のみ。**画像素材を一切使わず、全部 Canvas で描画している。**
 
-### 自機
-- 低速移動時の集中ショット、アイテム引き寄せ（本家準拠挙動）
-- 自機両側にオプション（陰陽玉風オーブ）。永夜抄のホーミングアミュレット参照の追尾弾を発射（`fireOptionAmulets`→`pBullets` に `homing:true`、`updatePBullets` で最近接の敵/ボスへ旋回角 `HOMING_TURN`=0.13rad/F 制限で緩やかに追尾、速度 `HOMING_SPEED`=7.5、寿命 `HOMING_LIFE`=100F、発射間隔 `OPTION_INTERVAL`=10F）。追尾弾は半透明（drawPBullets で globalAlpha=0.5）で描画、ダメージは通常ショットの1/4（`dmg:0.25`、衝突は `e.hp -= (b.dmg||1)`）→ 弱すぎたため 1/2（`dmg:0.5`）→ 最終的に 0.75（`dmg:0.75`）。オプションは Power Lv3以上で2対(4基)・未満で1対(2基)。配置は `getOptionOffsets`：通常時は両側展開、低速時は前方に台形配置（前に2＝狭め前方/斜め後ろに2＝広め）。本ショット（`firePlayerShot`）は従来どおり別途発射。オプションの見た目は陰陽玉シート `assets/game/option_orb.png`（240x840, 7行×大小のユーザー素材）の最下段＝白黒(大) を `OPTION_ORB_SRC`(sx22,sy742,75x75) で切り出し16pxで描画、未ロード時は簡易オーブにフォールバック
-- 当たり判定はPLAYER_HITBOX=2（中央の赤い丸のみ）
-- 残機: 初期3 (`MAX_LIVES`)、上限8 (`LIFE_CAP`)。0で被弾→コンティニュー選択 or ゲームオーバー
-- ボム: 初期2、被弾時に初期値(2)にリセット（多く持ってても失う、0でも2に戻る）
-- 1UP は本ボス撃破で必ず1個ドロップ（取得で残機+1, 上限8）。フルパワーはコンティニュー時のみ出現（取得でPower=MAX_POWER）
+### ゲーム内容
+- ロケットを打ち上げ、燃料が尽きるまでにどこまで上へ行けるかを競う。スコア＝到達高度（m）
+- 操作: **SPACE で噴射** / **A・D または ←→ で機体を傾ける** / ESC でポーズ。ロケットは**先端の向きにまっすぐ進む**（重力なし）
+- **設計の軸（本人の指示）**:「長押ししたら加速してスコアが伸びるが操作が難しくなる。チョン押しばかりだと安全だけどスコアは伸びない」
+  - これを成立させる2本柱＝①**燃料は噴射中だけ減る**（速いほど燃料1あたりの到達高度が伸びる）②**速いほど旋回が鈍る**（速いほど避けられない）。片方だけだと駆け引きにならない
+  - 実測: 全速(8.0)での旋回量は停止時の約26%（設計値 `TURN_FLOOR`=0.28）
+- 障害物（岩）に当たると速度が `HIT_SPEED_MUL`(0.2) 倍に落ち、耐久 `HULL_MAX`(3) が1減る。45F 無敵＋めり込み押し出しで連続ヒットを防ぐ
+- 終了条件: 燃料切れ（かつ減速しきる）/ 耐久0 / 画面外（左右 or 視界の下）
 
-### コンティニュー
-- 1ゲーム中1回だけ、ゲームオーバー時に「コンティニューしますか？」を表示（state=`CONTINUE_PROMPT`、Z=はい / X=いいえ）
-- 「はい」: `usedContinue=true`、`lives=MAX_LIVES (3)`、`bombs=MAX_BOMBS (2)`、死亡位置に**フルパワー×5** を `spawnDeathPowerItems` で発生して再開。Power はそのまま（フルパワー取得で MAX_POWER）
-- 「いいえ」: 通常のゲームオーバー画面へ
-- コンティニュー使用時はランキング登録不可。ゲームオーバー画面に「※ コンティニュー使用のためランキング登録不可」を表示し、名前入力欄／送信ボタン／送信せず戻るを全て非表示にして、代わりに「リトライ」「タイトルへ」のみ表示（Z=リトライ, X=タイトル）
-- `usedContinue` は `resetGame()` でリセット
+### 主なチューニング値（`js/game.js` 冒頭）
+`ACCEL`0.085 / `DRAG`0.028 / `SPEED_MAX`9.0 / `TURN_BASE`0.055 / `TURN_FLOOR`0.28 / `FUEL_MAX`100 / `FUEL_BURN`0.075（≒22秒ぶん）/ `HULL_MAX`3 / `ROCKET_R`7 / `PX_PER_M`10 / `BAND`150（この高さごとに障害物生成、高度が上がるほど増やす）/ `CAM_Y_RATIO`0.62（ロケットを下寄りに置いて上を見せる）
 
-### ボム（夢想封印）
-- 6個の虹色オーブを発射、画面に**4秒間（240F）**滞在し続ける
-- 3フェーズ: wrap（30F=0.5秒、自機を纏うように追尾しつつ周回）→ spread（20F、放射状に広がる）→ homing（残り、追尾）
-- 見た目は `assets/game/bomb_orb.png`（プレイヤーシート下部の虹色グロー、100x100）を使用。サイズは半径×3.2 で描画（旧 procedural と同等の大きさ）。常に**反時計回り**で回転（描画用 `spin` を毎フレーム減算 → `ctx.rotate`）。スプライト未ロード時は radial gradient 2層のフォールバック
-- ホーミング: 攻撃対象（敵/ボス）優先、いない場合は敵弾を追尾
-- **各オーブは敵1体に対し最大1回しかダメージ判定を持たない**（`hitRefs` で重複防止）。ヒット後はその場で減速し次ターゲットを探す
-- 雑魚ダメージ: 8/接触、ボスダメージ: 18/接触（6オーブが全員ヒットすれば累計48 / 108、難易度非依存。中型HP30=4オーブ、大型HP100=ボム単発不可）
-- **発動した瞬間に画面上の敵弾を全消去**（東方の緊急回避ボム準拠。`launchBombOrbs` 冒頭で `eBullets` を全 `spawnDeleteEffect`＋score加算してクリア）。その後の新規弾は虹色オーブが追撃で掃討
-- 発動後に新たに撃たれた敵弾の消去は、ボム弾と直接接触したときのみ（爆発による範囲消去は廃止）
-- 画面端で軽くバウンドして留まる
-- ボム中プレイヤー無敵（240F、bomb残時間と同じ）
-- 発動時にアイテム全回収
+### 実装メモ
+- **キャンバスは 400×700 の縦長**（スマホ比）。CSS で `aspect-ratio: 400/700` を保ったまま画面高に収まるよう縮小
+- **フレームレート非依存**: `loop(now)` が経過時間から `dt`（60fps=1.0）を出し、加速・減速・旋回・移動・燃料・パーティクルすべてに掛ける。上限3でクランプ（タブ復帰時に一気に進んで壁に突っ込まないため）。**これを入れる前は 120Hz で倍速になる実バグがあった**
+- 岩は `seed` から頂点半径を決めるので毎フレーム同じ形になる（`Math.random` を描画中に使わない）
+- 空は高度で色が変わる（地上の藍 → 宇宙の黒）。星はワールド座標＋`z` による視差
+- モバイルは `.game-mobile-controls`（◀ / 噴射 / ▶）をキャンバス直下に表示。`@media (hover: none) and (pointer: coarse)` のタッチ端末のみ
+- デバッグ用に `window.rocketGame = { open, close, start, state, peek }` を公開（Playwright からの自動確認で使用）
 
-### 敵・弾幕
-- 弾幕パターン: down, way3, way5, circle, aimed, diagonal, random, spread, cross, fan, split, turretDual
-- cross=十字4方向+自機狙い(aimedCount発)、fan=下向き広角扇(wayCount+2発)、split=左右平行ストリーム+真下
-- 難易度別の弾数スケーリング（`DIFF.aimedCount` / `DIFF.wayCount`）:
-  - 自機狙い (aimed, cross のaimed部分, spawnerRing のaimed部分, ボス phase0/phase3): Easy=1 / Normal=3 / Hard=5 / Lunatic=7
-  - 連射系 (down, way3): Easy=3 / Normal=5 / Hard=7 / Lunatic=9
-  - way5, fan, ボス phase3 の way部分: wayCount+2 (Easy=5 / Normal=7 / Hard=9 / Lunatic=11)
-  - turretDual の自機狙い扇: aimedCount+2 (Easy=3 / Normal=5 / Hard=7 / Lunatic=9)
-  - Easy で aimed=1 のとき単発、それ以外は扇形で発射（弾数増加に応じて spread を広げる）
-- diagonal / random / split / spread / circle は従来通り（パターン構造維持 or `diff.bullets` 倍率依存）
-- 中型は中弾、大型は大弾を放つ（bulletType=medium/large、サイズ自動切替）
-- 小型HP=2.5、中型HP=15、大型HP=50、dualTurret大型HP=75、スポナーHP=40、ボスHP=600固定（中型・大型のHPバー非表示）。プレイヤー通常ショット=1ダメージ/発、追尾弾=0.5、ボム=雑魚8/ボス18（1接触）
-- 敵弾の当たり判定は本家準拠の `bulletHitRadius(b)`：丸弾(small/medium/large) `b.size*0.7`、星弾 `b.size*0.55`（中央コアのみ＝先端は判定なし）、氷弾 `b.size*0.55`、楔弾 `b.size*0.42`（中央の丸い芯のみ＝外側の ( 部分は判定なし）、札弾 `b.size*0.45`（グラフィックより気持ち小さめ）。敵接触は `e.size*0.5`、ボス接触は `boss.size*0.55`
-- 星弾は常時ゆっくり回転（frame*0.04 + 個別spin）、見た目サイズは b.size*3（大型化）、ボスPhase1の全方位回転星弾も同仕様
-- 弾スプライトは新素材（東方風弾幕素材 Ver.3）を使用。色 index 0 始まり：
-  - 16x16 系（`bullet_small/wedge/ice/seal/small_star`）: 256x16, 16色（0=灰, 1=赤橙, 2=赤, 3=桃, 4=紫, 5=青紫, 6=青, 7=水, 8=淡水, 9=緑, 10=淡緑, 11=黄緑, 12=黄, 13=黃橙, 14=橙, 15=灰）
-  - 32x32 系（`bullet_star/large/medium`）: 256x32, 8色（0=灰, 1=赤, 2=紫, 3=青, 4=水, 5=緑, 6=黃, 7=白）
-  - `BOSS_ACCENT_COL` = { star: 1, wedge: 4, ice: 8, seal: 12 }
-- 切り抜き済みだが未実装の弾種（`assets/game/` に配置、使用時に `loadSprite` + `drawEBullets` 分岐を追加）：
-  | ファイル | 元シート行 | サイズ | 色/フレーム数 | 用途メモ |
-  |----------|-----------|--------|--------------|----------|
-  | `bullet_laser.png` | ①row 0 | 256x16 | 16色 | レーザー本体。先端と末尾を `bullet_small.png` (小弾2 同色) で塞いで尖らせる |
-  | `bullet_small1.png` | ①row 2 | 256x16 | 16色 | 小弾1（小弾2より太め） |
-  | `bullet_rice_white.png` | ①row 4 | 256x16 | 16色 | 米弾（白縁） |
-  | `bullet_kunai.png` | ①row 5 | 256x16 | 16色 | クナイ弾。進行方向回転推奨 |
-  | `bullet_shot.png` | ①row 8 | 256x16 | 16色 | ショット弾 |
-  | `bullet_rice_black.png` | ①row 9 | 256x16 | 16色 | 米弾（黒縁） |
-  | `bullet_small3.png` | ①row 11 | 256x16 | 16色 | 小弾3 |
-  | `bullet_mini_mix.png` | ①row 12 | 256x16 | 混在 | 胞子弾／ミニ弾／銭弾（同行内に種類混在、8x8系） |
-  | `bullet_medium1.png` | ①rows 13-14 | 256x32 | 8色 | 中弾1（②row 5 と同等） |
-  | `bullet_butterfly.png` | ②row 2 | 256x32 | 8色 | 蝶弾 |
-  | `bullet_knife.png` | ②row 3 | 256x32 | 8色 | ナイフ弾 |
-  | `bullet_rice_large.png` | ②row 4 | 256x32 | 8色 | 大米弾（白） |
-  | `bullet_huge.png` | ②rows 6-7 | 256x64 | 4色 | 特大弾（64x64セル）。爆発系の大技などに |
-  | `bullet_heart.png` | ③row 0 | 256x32 | 8色 | ハート弾 |
-  | `bullet_arrow.png` | ③row 1 | 256x32 | 8色 | 矢弾 |
-  | `bullet_fire_red_pink.png` | ③row 4 | 256x32 | 4F赤+4Fピンク | 炎弾アニメ。仮 6F/コマ で使用予定 |
-  | `bullet_fire_purple_yellow.png` | ③row 5 | 256x32 | 4F紫+4F黃 | 炎弾アニメ |
-  - 未使用: ①row 15（使わない弾）、③ items行の col 4(黒星)/6(S星)、③row 4(UFO)、③rows 6-7(ダイヤ/ぎざぎざ)
-- その他切り抜き予備: `nc402378_霊夢の陰陽玉2.png`（自機オプション用、240x840）、`nc10263_警告音.wav`（警告音）も `シューティング素材/` 内に保管。実装時に移動
-- 氷弾・楔弾・札弾は進行方向に回転（`Math.atan2(vy, vx) + π/2`）。氷弾はランダム16色で発射
-- プレイヤー弾はプレイヤースプライト（中段一番左の小さな札型）を `bullet_player_main.png` として切り出して使用
-- アイテムスプライトは `assets/game/items.png` (256x16, 16x16セル) を使用。`ITEM_SPRITE_COL`: powerS=0(P), scoreS=1(点), power=2(大P), score=3(大点), life=5(1UP), fullpower=7(F)。col 4(黒星) / 6(S星) / 右の▲・UFOは未使用
-- ボス級撃破時は `life` を必ず1個ドロップ（+ ボム1個、score×5、scoreS×10、power×3）
-- スプライト素材: 弾（小・中・大・星・楔・氷・札）、ボス魔法陣、弾消去エフェクト、ボスHPバー
-
-### 敵出現パターン（Wave Script）
-- ウェーブ生成（`buildWaveScript`）は「振り付け」型に改良：同時出現は最大2かつ両方とも軽量パターンのときのみ。重編成（mediumEscort/largeTank/topAimedHeavy）と砲台（dualTurret）は必ず単独スロットで、連続させず直後に長めの間隔を取る。使えるパターンと出現確率は stage（ループ回数）と難易度で重み付け。ループ毎の難易度上昇（stage）は上限5でクランプ（無限上昇による破綻を防止）
-- 1面（stage 0）から mediumEscort / largeTank も基本プールに含まれ、中型・大型が登場
-- formation: 横断隊列（7-11体、`spawnDriftFormation`）
-- topAimed=滝: 上部に降下→停止位置(targetY)はウェーブ共通で横一列に揃う→規定数だけ射撃→撃ち終わったら `descendDelay`(165F≒2.75秒)待機後に無射撃でまっすぐ降りて退場。弾は小弾（素材①の丸弾, bulletType:'small', size2.25）。均等配置・真下に各20発連射。敵数だけ難易度で増加（Easy=7 / Normal=8 / Hard=9 / Lunatic=10、`executeWaveEvent` の topAimed で `7 + diffW`）。弾数・弾速・間隔は難易度非依存。弾速グラデーション＝発射順に弾速を `WF_V0`(3.0, 最初/最遅) → `WF_VMAX`(7.0, 最後/最速) へ線形に上げる（各弾は等速）。後発の速い弾が先発の遅い弾を追い越し、プレイフィールド中央〜やや下(y≈260)あたりで最後の弾が最初の弾を追い越す。発射間隔 `WF_INTERVAL`(2) 固定（間隔は重視せず追い越し位置優先）。色はウェーブごとに1色だけ抽選し全弾同色（`spawnTopAimedWave` で `snipeColor=Math.random*16` を決め `fireSnipeShot` が使用）
-- topAimedHeavy=グミ撃ち: 中型9体固定（難易度非依存、HP12）。左右どちらか(`fromLeft`)から順に上から出現して発射タイミングをずらし（`GUMMI_STAGGER`=4＝ぱっぱと素早く出る）、退場(降下)は全員同じ `descendAtAge` で一斉。自機狙い**7発バースト×3回**（計21発）。各バーストは1発目(shot===0)で自機方向を捕捉し以降プレイヤーが動いても同じ向きで撃つ（`burstAim[burst]`）。弾は**大弾**（bulletType:'large', size6, 色 index1=赤）。バースト内は弾速が遅→速グラデーション（`GM_V0`2.5→`GM_VMAX`5.0、滝とは独立した固定値）。**6発目(index5)が撃たれた時に次バーストが始まる**（`GUMMI_NEXT_BURST_AT`=5×`GUMMI_SHOT_INT`、バースト同士が1発ぶん重なる）。発射スケジュールは `GUMMI_SCHEDULE`（21エントリ t順ソート、最大t=80）を `burstTimer`/`schedIdx` で消化
-- mediumEscort=護衛編隊: 中型1+小型5の護衛編成
-- largeTank=重戦車隊: 大型1+小型3
-- dualTurret=双砲台: 画面上部左右に大型2体固定、自機狙い全方位(中弾)+回転全方位(大弾、左右逆回転)
-- crossing=横断: 小型が左右から各15体（計30）、上部を高さ(y30〜140)・出現タイミング(0〜0.75秒)をランダムに、まっすぐ平行に高速横断（`CROSS_SPEED`4.0）。出現後 `CROSS_FIRE_DELAY`(15F≒0.25秒)で一度だけ下向き±60°の扇（`diff.wayCount+2`＝5/7/9/11way、速め `CROSS_BULLET_SPEED`3.3 の小弾・紫index2）を放つ。`spawnCrossingFormation`/`fireCrossingFan`、heavyPool（単独スロット）
-- invertedUL/UR=弧月L/R: 片側の下から∩を描いて反対側へ抜ける（6-7体、小弾、L=左→右 / R=右→左）
-- sCurveL/R=蛇行L/R: 片側の上から正弦波S字で降下（7-9体、自機狙い、L=左から / R=右から）
-- zCurve=稲妻: 左右両方の上からジグザグZ字で降下（L/R統合、各5体ずつ計10体）。出現(zone0)と1回目の曲がり(zone1)は横に大きく動く（横速 2.5）、2回目の降下(zone2)は従来（横速 1.7）。射撃は出現(y>0)後 `LN_FIRE_DELAY`(30F≒0.5秒)待ってから、自機狙い**5発バースト×2回**（中弾 size5・全弾同速 `LN_SPEED`4.5、グラデーションなし）。各バーストは1発目で自機方向を固定（`burstAim`、グミ撃ち似）。スケジュール `LN_SCHEDULE`（burst1=0,6,12,18,24 / burst2=57,63,69,75,81、`LN_BURST_GAP`=57＝バースト間の撃つ間隔）を `lnTimer`/`lnSchedIdx` で消化。弾色 index2（紫）。`fireLightningShot` 使用
-- 被弾時Powerばらまき: fan(60F、約120°斜めに発射 spd=3〜4) → rise(60F、vx=0/vy=-1.5で垂直浮上) → fall(重力 vy+=0.1, 終端3) の3段階。`spawnDeathPowerItems` が `deathPhase` を付けて `updateItems` 側で分岐
-- 敵撃破アイテムは真上に飛んでから通常の自由落下
-- 回収エリア（画面上部）のアイテム引き寄せ速度=12
-- Powerアイテム出率: 小型 powerS 45%（＋10%で powerS+scoreS 両方＝powerS入り計55%）、中型 powerS×2 必ず＋power 50%、大型 power×2 + powerS×4 を必ずドロップ
-
-### ボス
-- Wave終了後に出現。道中拡大済み（eventCount 14-22、間隔360F、padding 300F）
-- ボス種類4種（出現毎にランダム選択）: 星弾（赤）/楔弾（紫）/氷弾（水色）/札弾（金）。本体色・弾スプライトに加え、**弾幕の撃ち方そのものが種別で異なる**（`fireBossBullets` が `boss.bulletKind` で `fireBossStar/Wedge/Ice/Seal` に分岐。共通ヘルパー `bossAimedFan`/`bossRing`）。移動モード(sine/center/dash/figure8)とスペルカードは全種共通
-- 星弾ボスの弾は `pushBossBullet` 内で vx/vy を 0.8倍して少し減速
-- 氷弾ボスの弾は 9色からランダム選択され虹色弾幕に
-- HPバー: `boss_hpbar.png` をクリップして残HP分だけ表示。12時からCW方向に視覚的に削れる。欠け部分も薄く表示。HP残量で色変化: 赤→橙→黄
-- HPバー着色はオフスクリーン canvas 上で `source-atop` を適用してから本体 ctx に描画（clip 領域内の他描画へ漏れるのを防止）
-- 魔法陣: 射撃中のみボス背面に拡大表示（通常4.8倍、大技5.8倍）。大技中は逆回転の二重魔法陣
-- 通常4フェーズ（360Fで循環。移動は phase で sine/center/dash/figure8）。各フェーズの弾幕は種別ごとに性格が異なる:
-  - 星弾: 多腕スパイラル / 全方位2層逆回転 / 自機狙い扇＋螺旋オーブ / 大型全方位リングのパルス
-  - 楔弾: 細く速い自機狙いストリーム / 左右交互の横ウォール / 回転十字＋自機狙い / 超高速自機狙いバースト
-  - 氷弾: 6方向×2層の雪結晶 / 吹雪ランダム散布 / 密な全方位リング / 自機狙い＋左右対称扇
-  - 札弾: 隙間付きの落下ウォール / 回転リング＋自機狙い / 揺れる縦格子 / 自機狙い扇＋逆回転リング
-- 大技（スペルカード）2種: HP70%で大技1（中央固定、逆回転2層リング＋自機狙いバースト aimedCount+2発）、HP35%で大技2（ワープ移動＋放射爆発＋回転リング＋自機狙い aimedCount発）。発動時は画面の敵弾を一掃＋光波紋エフェクト、約9秒持続。**スペル発動中はボスへの被ダメージを×0.5に軽減**（撃ち切り即終了を防ぎ、高パワーでもスペル弾幕が見られるように。通常ショット・ボム両方に適用）
-- スポナー召喚: 定期的（15-18秒間隔）にボスが2体のスポナーを召喚。白い大弾＋小さい魔法陣で表示、**破壊可能**（HP40、HPバー非表示）。寿命約12秒で自然消滅。ボスと同じ弾種でリング弾幕＋自機狙い(aimedCount発)を発射。破壊・寿命消滅いずれの場合もアイテム・スコアを落とさず消えるだけ。ボス撃破で自動除去
-- スポナーの白い大弾は `bullet_large.png` の col=7 (32x32, 白) を切り抜き正方形で描画し、魔法陣と視覚中心が一致するよう調整
-- sine/hover敵はフィールド内にクランプ（画面端の出入り防止）
-
-### ポーズ
-- ゲーム中（本編／プラクティス問わず）に `Escape` でポーズ画面を表示
-- ボタン: 「ゲームに戻る」「リスタート」「(プラクティス時のみ)パターン選択へ戻る」「タイトルに戻る」
-- ポーズ中は `cancelAnimationFrame` でゲームループを停止（弾・敵が完全停止）。`keys`/`mobileKeys` は復帰時の暴走防止のためクリア
-- リスタート: 本編は `startGame()`、プラクティスは `startPractice(practicePatternKey)` を呼び直す
-- タイトルへ戻った場合 `gameOver` を経由しないため、現在のスコアはランキングに登録されない（`startGame`/`resetGame` で score=0 にリセットされる）
-
-### プラクティスモード
-- タイトル → 「プラクティス」ボタンから入る
-- 上部に難易度切替（Easy/Normal/Hard/Lunatic、デフォルトは現在の `diffKey` か Normal）
-- 道中パターン11種（プラクティスは隊列名で表示。`executeWaveEvent` のキー: topAimed=滝/topAimedHeavy=グミ撃ち/mediumEscort=護衛編隊/largeTank=重戦車隊/dualTurret=双砲台/invertedUL=弧月L/invertedUR=弧月R/sCurveL=蛇行L/sCurveR=蛇行R/zCurve=稲妻（L/R統合）/crossing=横断）
-- ボス4種（A=星弾/B=楔弾/C=氷弾/D=札弾）× 6攻撃（攻撃1〜4=phase0〜3、大技1〜2=spell0〜1）
-- 仕様: ライフ1・ボム0、被弾即終了、敵ドロップ無し、スポナー召喚無効、ボススペル/フェーズは固定（HPでの自動遷移なし、スペルは時間で自動ループ）
-- 初期Power: 道中=MIN_POWER（Lv1）／ボス=MAX_POWER（Lv4）
-- 終了条件: 道中=敵が全消滅（撃破 or 画面外退場） / ボス=HP0で撃破 / 共通=1ミスで失敗
-- 結果画面: CLEAR（緑）/ MISS（赤）＋ 「リトライ」「パターン選択へ」「タイトルへ」
-- 命名は仮（パターン名や本ボス名は今後決定）
-
-### 音声（SE）
-- assets/game/se_decide.mp3（決定音）、se_select.mp3（選択音）を使用
-- `playSE` は `cloneNode()` で都度新しいインスタンスを再生 → 同じSEが連続/重複しても前の音が途切れず重なって鳴る
-- 選択SE: 矢印キー移動、マウスホバー（直前と同じ項目では鳴らさない）、ランキングタブホバー
-- 決定SE: Z/Enter/Escape、クリック全般（タイトルメニュー/難易度/ランキングタブ/リトライ/戻る/スコア送信/スキップ）
-- キャンセルSE未対応（未用意）
+### ランキング（旧シューティングから流用した唯一の部分）
+- **単一ランキング**（難易度なし）。区分キーは `'rocket'`。旧 easy/normal/hard/lunatic はスコアの尺度が別物なので引き継がない
+- `js/game-firebase.js` の `ALLOWED_DIFFS` を `['rocket']` に、`firestore.rules` の `difficulty in [...]` も `['rocket']` に変更
+- **`window.GameRanking = GameRanking;` を明示的に追加した。** トップレベルの `const` は `window` のプロパティにならないため、これが無いと `window.GameRanking` が `undefined` になり、**Firebase SDK がブロックされた環境でランキングが丸ごと死ぬ**（localStorage フォールバックにも到達しない）
+- 送信は Firebase の成否に関わらず localStorage にもミラー。取得は local と remote を name+score キーで重複除去マージ
 
 ## 未完了・予定
 - PV動画追加: RM Engine / GAMMA+ / Sand Tetris / ConsoleSTG / CIRCLESTRIKER / 東方春三校（現状は静止画のみ。ぺったんメイカー・GAMMA は追加済み）
@@ -377,3 +249,4 @@
 - RM Engine のソースコードリンクを追加（`workData['rm-engine'].repo = 'https://github.com/ir-cola/RMEngine'`）。以前 private と記録していたが本人により公開済みだったため、匿名アクセスで到達可能なことを確認したうえで設定。これで**代表作のコードが面接官から読める**状態になった。Playwright 確認済み（`#work-rm-engine` でモーダルの GitHub 欄が表示・href が正しい・他作品〔Sand Tetris〕には出ない・コンソールエラー無し）
 - モーダルの動画欄を**複数動画対応**に（`download` / `screenshots` と同じ考え方）。`workData[id].video` は従来の単体オブジェクトに加えて**配列**も受け付ける。①`openModal` は `Array.isArray` で正規化し、`type==='placeholder'` と `src` 無しを除いた本数で分岐。0本なら従来どおり `screenshots[0]` のサムネ→無ければ「準備中…」。②1本ぶんの生成を `buildVideoItem(vid, workId, lang, multi)` に切り出し、`.work-detail-video-item` で包む。各動画に任意の `label`（{ja,en} または文字列）を付けると `.work-detail-video-label` に見出しが出る。**複数本あるときは `<video>` の自動再生を切る**（2本同時に鳴らさないため。YouTube 埋め込みは元から自動再生しない）。③複数本のときだけ `.work-detail-video` に `is-multi` が付き、CSS で `flex-direction: column; gap: 16px` の縦並びになる（1本のときの見た目は従来と完全に同じ）。④`closeModal` を `querySelector` → `querySelectorAll` に変更し、**全部の `<video>` と iframe を止める**（1本だけ止める作りだと2本目が鳴り続ける）。ぺったんメイカーに2本目 `https://www.youtube.com/embed/ef91wyzuiFE` を追加（1本目は既存の `9PdWgWWiGE8`）。※ 各動画が何の動画かは未確認のため `label` は未設定。判明したら付ける。Playwright 確認済み（ぺったんメイカー= is-multi・item2つ・iframe の ID が 9PdWgWWiGE8 → ef91wyzuiFE の順／閉じると2本とも src が外れる／ジャンプビート〔1本〕は is-multi 無し・item1つで従来どおり／Sand Tetris〔動画なし〕はサムネ表示のまま／コンソールエラー無し）
 - **ミニゲームを一時非表示（2026-12）**。見た目から東方要素を取り除く作業のあいだ、サイト上に出さない。①`index.html` のフッターの `#game-start-btn` をコメントアウト（復帰はこのコメントを外すだけ）。②`js/game.js` に `var gameHidden = !startBtn;` を追加し、**ボタンの有無を唯一の出所**にした。③`checkGameHash` の先頭に `if (gameHidden) return;` を入れ、**`#minigame` の直リンクでも開かない**ようにした（共有済みのURLから見えてしまうのを防ぐ）。④`startBtn.addEventListener` を `if (startBtn)` で包んだ（ボタンが無いと null 参照で game.js 全体が落ちるため）。ゲーム本体のコード・CSS・素材はそのまま残してある。Playwright 確認済み（フッターに START 無し／`#minigame` で開かない＝`active:false`・`visibility:hidden`・`opacity:0`／作品モーダル・グリッド11件・カルーセル15枚は従来どおり／コンソールエラー無し）
+- **ミニゲームを ROCKET CLIMB に全面置き換え（2026-12）**。旧「東方風シューティング」は破棄し、**流用したのはスコアランキングの仕組みだけ**。詳細は上の「隠しミニゲーム（ROCKET CLIMB）」章。あわせて①`index.html` のゲームモーダルを全面書き換え（難易度選択・プラクティス・コンティニュー画面を廃止し、タイトル／ポーズ／結果／ランキングの4画面に。操作方法・ルール・使用素材・概要も新ゲームの内容に差し替え）②`css/game.css` を縦長キャンバス用に全面書き直し③`assets/game/*.png` を全削除（効果音2つのみ残す）④フッターの START ボタンを復帰。Playwright 確認済み（タイトル→開始→ESCポーズ→再開→燃料切れ→結果→スコア送信→ランキング→戻るの全導線／長押し1.6秒で速度0→8.0・燃料100→93・高度0→38m／旋回量が全速時は停止時の26%／スマホ390pxで縦長比1.75・操作ボタン3つ・噴射で加速／コンソールエラー無し）

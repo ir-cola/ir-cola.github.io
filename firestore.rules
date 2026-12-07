@@ -19,7 +19,7 @@ service cloud.firestore {
         && request.resource.data.score is int
         && request.resource.data.score >= 0
         && request.resource.data.score <= 99999999
-        && request.resource.data.difficulty in ['easy', 'normal', 'hard', 'lunatic']
+        && request.resource.data.difficulty in ['rocket']
         && request.resource.data.date == request.time;
 
       // 一度書き込まれたスコアの書き換え・削除は全面禁止
