@@ -776,7 +776,7 @@
 <!-- トップに戻るボタン -->
 <a href="#hero" id="back-to-top" class="back-to-top" aria-label="トップに戻る">&#8593;</a>
 
-<!-- ゲームモーダル -->
+<!-- ゲームモーダル（隠しミニゲーム: ROCKET CLIMB） -->
 <div id="game-modal" class="modal">
     <div class="modal-backdrop"></div>
     <div class="modal-content work-modal-content">
@@ -787,170 +787,67 @@
                     <canvas id="game-canvas"></canvas>
                     <div id="game-overlay">
                         <div id="game-title-screen">
+                            <h2 class="game-logo">ROCKET<span>CLIMB</span></h2>
+                            <p class="game-tagline" data-ja="燃料が尽きるまでに、どこまで上へ行けるか。" data-en="How high can you get before the fuel runs out?">燃料が尽きるまでに、どこまで上へ行けるか。</p>
                             <div class="title-menu">
-                                <button class="title-menu-item selected" data-action="start" data-ja="ゲームスタート" data-en="Game Start">ゲームスタート</button>
-                                <button class="title-menu-item" data-action="ranking" data-ja="ランキング" data-en="Ranking">ランキング</button>
-                                <button class="title-menu-item" data-action="practice" data-ja="プラクティス" data-en="Practice">プラクティス</button>
-                                <button class="title-menu-item" data-action="exit" data-ja="ゲームを終了する" data-en="Exit Game">ゲームを終了する</button>
+                                <button class="game-btn" id="game-title-start" data-ja="ゲームスタート" data-en="Game Start">ゲームスタート</button>
+                                <button class="game-btn" id="game-title-ranking" data-ja="ランキング" data-en="Ranking">ランキング</button>
                             </div>
+                            <p class="game-hint" data-ja="SPACE で噴射／A・D（←→）で機体を傾ける&#10;長押しほど速く、そのぶん曲がりにくい" data-en="SPACE to thrust / A·D (←→) to tilt&#10;The longer you hold, the faster — and the harder to steer">SPACE で噴射／A・D（←→）で機体を傾ける
+長押しほど速く、そのぶん曲がりにくい</p>
                         </div>
-                        <div id="game-practice-screen" hidden>
-                            <h3 data-ja="プラクティス" data-en="Practice">プラクティス</h3>
-                            <div class="practice-diff-select" id="practice-diff-select">
-                                <button class="practice-diff-btn easy" data-diff="easy">Easy</button>
-                                <button class="practice-diff-btn normal active" data-diff="normal">Normal</button>
-                                <button class="practice-diff-btn hard" data-diff="hard">Hard</button>
-                                <button class="practice-diff-btn lunatic" data-diff="lunatic">Lunatic</button>
-                            </div>
-                            <div class="practice-list">
-                                <div class="practice-section">
-                                    <h4 class="practice-section-title" data-ja="道中" data-en="Wave">道中</h4>
-                                    <div class="practice-btns">
-                                        <button class="practice-btn" data-pattern="wave_topAimed" data-ja="滝" data-en="Waterfall">滝</button>
-                                        <button class="practice-btn" data-pattern="wave_topAimedHeavy" data-ja="グミ撃ち" data-en="Gummy Shot">グミ撃ち</button>
-                                        <button class="practice-btn" data-pattern="wave_mediumEscort" data-ja="護衛編隊" data-en="Escort Squad">護衛編隊</button>
-                                        <button class="practice-btn" data-pattern="wave_largeTank" data-ja="重戦車隊" data-en="Heavy Tank">重戦車隊</button>
-                                        <button class="practice-btn" data-pattern="wave_dualTurret" data-ja="双砲台" data-en="Dual Turrets">双砲台</button>
-                                        <button class="practice-btn" data-pattern="wave_invertedUL" data-ja="弧月L" data-en="Arc Moon L">弧月L</button>
-                                        <button class="practice-btn" data-pattern="wave_invertedUR" data-ja="弧月R" data-en="Arc Moon R">弧月R</button>
-                                        <button class="practice-btn" data-pattern="wave_sCurveL" data-ja="蛇行L" data-en="Serpent L">蛇行L</button>
-                                        <button class="practice-btn" data-pattern="wave_sCurveR" data-ja="蛇行R" data-en="Serpent R">蛇行R</button>
-                                        <button class="practice-btn" data-pattern="wave_zCurve" data-ja="稲妻" data-en="Lightning">稲妻</button>
-                                        <button class="practice-btn" data-pattern="wave_crossing" data-ja="横断" data-en="Crossing">横断</button>
-                                    </div>
-                                </div>
-                                <div class="practice-section boss-star">
-                                    <h4 class="practice-section-title" data-ja="ボスA（星弾）" data-en="Boss A (Star)">ボスA（星弾）</h4>
-                                    <div class="practice-btns">
-                                        <button class="practice-btn" data-pattern="boss_star_p0" data-ja="攻撃1" data-en="Atk1">攻撃1</button>
-                                        <button class="practice-btn" data-pattern="boss_star_p1" data-ja="攻撃2" data-en="Atk2">攻撃2</button>
-                                        <button class="practice-btn" data-pattern="boss_star_p2" data-ja="攻撃3" data-en="Atk3">攻撃3</button>
-                                        <button class="practice-btn" data-pattern="boss_star_p3" data-ja="攻撃4" data-en="Atk4">攻撃4</button>
-                                        <button class="practice-btn" data-pattern="boss_star_s0" data-ja="大技1" data-en="Spell1">大技1</button>
-                                        <button class="practice-btn" data-pattern="boss_star_s1" data-ja="大技2" data-en="Spell2">大技2</button>
-                                    </div>
-                                </div>
-                                <div class="practice-section boss-wedge">
-                                    <h4 class="practice-section-title" data-ja="ボスB（楔弾）" data-en="Boss B (Wedge)">ボスB（楔弾）</h4>
-                                    <div class="practice-btns">
-                                        <button class="practice-btn" data-pattern="boss_wedge_p0" data-ja="攻撃1" data-en="Atk1">攻撃1</button>
-                                        <button class="practice-btn" data-pattern="boss_wedge_p1" data-ja="攻撃2" data-en="Atk2">攻撃2</button>
-                                        <button class="practice-btn" data-pattern="boss_wedge_p2" data-ja="攻撃3" data-en="Atk3">攻撃3</button>
-                                        <button class="practice-btn" data-pattern="boss_wedge_p3" data-ja="攻撃4" data-en="Atk4">攻撃4</button>
-                                        <button class="practice-btn" data-pattern="boss_wedge_s0" data-ja="大技1" data-en="Spell1">大技1</button>
-                                        <button class="practice-btn" data-pattern="boss_wedge_s1" data-ja="大技2" data-en="Spell2">大技2</button>
-                                    </div>
-                                </div>
-                                <div class="practice-section boss-ice">
-                                    <h4 class="practice-section-title" data-ja="ボスC（氷弾）" data-en="Boss C (Ice)">ボスC（氷弾）</h4>
-                                    <div class="practice-btns">
-                                        <button class="practice-btn" data-pattern="boss_ice_p0" data-ja="攻撃1" data-en="Atk1">攻撃1</button>
-                                        <button class="practice-btn" data-pattern="boss_ice_p1" data-ja="攻撃2" data-en="Atk2">攻撃2</button>
-                                        <button class="practice-btn" data-pattern="boss_ice_p2" data-ja="攻撃3" data-en="Atk3">攻撃3</button>
-                                        <button class="practice-btn" data-pattern="boss_ice_p3" data-ja="攻撃4" data-en="Atk4">攻撃4</button>
-                                        <button class="practice-btn" data-pattern="boss_ice_s0" data-ja="大技1" data-en="Spell1">大技1</button>
-                                        <button class="practice-btn" data-pattern="boss_ice_s1" data-ja="大技2" data-en="Spell2">大技2</button>
-                                    </div>
-                                </div>
-                                <div class="practice-section boss-seal">
-                                    <h4 class="practice-section-title" data-ja="ボスD（札弾）" data-en="Boss D (Seal)">ボスD（札弾）</h4>
-                                    <div class="practice-btns">
-                                        <button class="practice-btn" data-pattern="boss_seal_p0" data-ja="攻撃1" data-en="Atk1">攻撃1</button>
-                                        <button class="practice-btn" data-pattern="boss_seal_p1" data-ja="攻撃2" data-en="Atk2">攻撃2</button>
-                                        <button class="practice-btn" data-pattern="boss_seal_p2" data-ja="攻撃3" data-en="Atk3">攻撃3</button>
-                                        <button class="practice-btn" data-pattern="boss_seal_p3" data-ja="攻撃4" data-en="Atk4">攻撃4</button>
-                                        <button class="practice-btn" data-pattern="boss_seal_s0" data-ja="大技1" data-en="Spell1">大技1</button>
-                                        <button class="practice-btn" data-pattern="boss_seal_s1" data-ja="大技2" data-en="Spell2">大技2</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="practice-back">
-                                <button class="game-btn" id="practice-back-btn" data-ja="戻る" data-en="Back">戻る</button>
-                            </div>
-                        </div>
-                        <div id="game-practice-result-screen" hidden>
-                            <h3 id="practice-result-title">CLEAR</h3>
-                            <div class="practice-result-btns">
-                                <button class="game-btn" data-action="retry" data-ja="リトライ" data-en="Retry">リトライ</button>
-                                <button class="game-btn" data-action="select" data-ja="パターン選択へ" data-en="Pattern Select">パターン選択へ</button>
-                                <button class="game-btn" data-action="title" data-ja="タイトルへ" data-en="Title">タイトルへ</button>
-                            </div>
-                        </div>
-                        <div id="game-continue-screen" hidden>
-                            <h3 data-ja="コンティニューしますか？" data-en="Continue?">コンティニューしますか？</h3>
-                            <p class="continue-note" data-ja="※ コンティニュー使用時はランキング登録不可" data-en="* Score cannot be submitted to ranking after continuing">※ コンティニュー使用時はランキング登録不可</p>
-                            <div class="pause-btns">
-                                <button class="game-btn" data-action="continue-yes" data-ja="はい (Z)" data-en="Yes (Z)">はい (Z)</button>
-                                <button class="game-btn" data-action="continue-no" data-ja="いいえ (X)" data-en="No (X)">いいえ (X)</button>
-                            </div>
-                        </div>
+
                         <div id="game-pause-screen" hidden>
-                            <h3 data-ja="ポーズ" data-en="Paused">ポーズ</h3>
-                            <div class="pause-btns">
-                                <button class="game-btn" data-action="resume" data-ja="ゲームに戻る" data-en="Resume">ゲームに戻る</button>
-                                <button class="game-btn" data-action="restart" data-ja="リスタート" data-en="Restart">リスタート</button>
-                                <button class="game-btn pause-practice-only" data-action="practice-select" data-ja="パターン選択へ戻る" data-en="Back to Pattern Select" hidden>パターン選択へ戻る</button>
-                                <button class="game-btn" data-action="title" data-ja="タイトルに戻る" data-en="Back to Title">タイトルに戻る</button>
-                            </div>
+                            <h3 class="game-screen-title" data-ja="ポーズ" data-en="Paused">ポーズ</h3>
+                            <button class="game-btn" id="game-pause-resume" data-ja="ゲームに戻る" data-en="Resume">ゲームに戻る</button>
+                            <button class="game-btn" id="game-pause-restart" data-ja="リスタート" data-en="Restart">リスタート</button>
+                            <button class="game-btn" id="game-pause-title" data-ja="タイトルへ" data-en="Title">タイトルへ</button>
                         </div>
-                        <div id="game-difficulty-screen" hidden>
-                            <h3 data-ja="難易度選択" data-en="Difficulty">難易度選択</h3>
-                            <div class="difficulty-list">
-                                <button class="difficulty-btn easy" data-diff="easy">Easy</button>
-                                <button class="difficulty-btn normal" data-diff="normal">Normal</button>
-                                <button class="difficulty-btn hard" data-diff="hard">Hard</button>
-                                <button class="difficulty-btn lunatic" data-diff="lunatic">Lunatic</button>
-                            </div>
-                            <button class="game-btn" id="difficulty-back-btn" data-ja="戻る" data-en="Back">戻る</button>
-                        </div>
+
                         <div id="game-over-screen" hidden>
-                            <h3>GAME OVER</h3>
+                            <h3 class="game-screen-title" data-ja="飛行終了" data-en="Flight Over">飛行終了</h3>
                             <p id="game-final-score"></p>
-                            <p id="game-continue-note" class="continue-note" data-ja="※ コンティニュー使用のためランキング登録不可" data-en="* Score cannot be submitted (continue used)" hidden>※ コンティニュー使用のためランキング登録不可</p>
                             <div id="game-name-row" class="game-name-input">
-                                <label data-ja="名前" data-en="Name">名前</label>
-                                <input type="text" id="game-name" maxlength="12" placeholder="AAA" autocomplete="off">
+                                <label for="game-name" data-ja="名前" data-en="Name">名前</label>
+                                <input type="text" id="game-name" maxlength="12" placeholder="ANON" autocomplete="off">
                             </div>
                             <button id="game-submit-btn" class="game-btn" data-ja="スコア送信" data-en="Submit Score">スコア送信</button>
                             <button id="game-skip-btn" class="game-btn" data-ja="送信せず戻る" data-en="Skip">送信せず戻る</button>
-                            <button id="game-over-retry-btn" class="game-btn" data-ja="リトライ" data-en="Retry" hidden>リトライ</button>
-                            <button id="game-over-title-btn" class="game-btn" data-ja="タイトルへ" data-en="Title" hidden>タイトルへ</button>
+                            <button id="game-over-retry-btn" class="game-btn" data-ja="リトライ" data-en="Retry">リトライ</button>
+                            <button id="game-over-title-btn" class="game-btn" data-ja="タイトルへ" data-en="Title">タイトルへ</button>
                         </div>
+
                         <div id="game-ranking-screen" hidden>
-                            <h3 data-ja="ランキング" data-en="Ranking">ランキング</h3>
-                            <div class="ranking-body">
-                                <div class="ranking-tabs" id="game-ranking-tabs">
-                                    <button class="ranking-tab easy" data-diff="easy">Easy</button>
-                                    <button class="ranking-tab normal active" data-diff="normal">Normal</button>
-                                    <button class="ranking-tab hard" data-diff="hard">Hard</button>
-                                    <button class="ranking-tab lunatic" data-diff="lunatic">Lunatic</button>
-                                </div>
-                                <ol id="game-ranking-list"></ol>
-                            </div>
-                            <div id="game-ranking-btns"></div>
+                            <h3 class="game-screen-title" data-ja="ランキング" data-en="Ranking">ランキング</h3>
+                            <ol id="game-ranking-list"></ol>
+                            <button class="game-btn" id="game-ranking-back-btn" data-ja="戻る" data-en="Back">戻る</button>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="game-controls">
-                <div class="game-controls-inner">
-                    <div class="slide-pad">
-                        <div class="slide-pad-knob"></div>
-                    </div>
-                    <div class="action-btns">
-                        <div class="action-btn bomb-btn">BOMB</div>
-                        <div class="action-btn slow-btn">SLOW</div>
-                    </div>
+
+                <!-- タッチ端末だけに出る操作ボタン（CSS の @media (hover: none) で制御） -->
+                <div class="game-mobile-controls">
+                    <div class="gm-btn" id="game-btn-left" aria-label="左に傾ける">◀</div>
+                    <div class="gm-btn gm-thrust" id="game-btn-thrust" aria-label="噴射">▲<span data-ja="噴射" data-en="THRUST">噴射</span></div>
+                    <div class="gm-btn" id="game-btn-right" aria-label="右に傾ける">▶</div>
                 </div>
             </div>
+
             <div class="game-detail-grid">
                 <div class="game-detail-left">
                     <div class="game-detail-section">
                         <h4 class="game-detail-label" data-ja="操作方法" data-en="Controls">操作方法</h4>
-                        <p data-ja="移動・選択　　　：方向キー&#10;ショット・決定　：Z&#10;ボム・キャンセル：X&#10;低速移動　　　　：Shift" data-en="Move / Select : Arrow Keys&#10;Shot / Confirm: Z&#10;Bomb / Cancel : X&#10;Slow Move     : Shift">移動・選択　　　：方向キー
-ショット・決定　：Z
-ボム・キャンセル：X
-低速移動　　　　：Shift</p>
+                        <p data-ja="噴射　　：SPACE&#10;機体を傾ける：A・D または ←→&#10;ポーズ　：ESC&#10;&#10;スマホは画面下のボタン。" data-en="Thrust : SPACE&#10;Tilt   : A·D or ←→&#10;Pause  : ESC&#10;&#10;On phones, use the buttons below the screen.">噴射　　：SPACE
+機体を傾ける：A・D または ←→
+ポーズ　：ESC
+
+スマホは画面下のボタン。</p>
+                    </div>
+                    <div class="game-detail-section">
+                        <h4 class="game-detail-label" data-ja="ルール" data-en="Rules">ルール</h4>
+                        <p data-ja="ロケットは先端の向きにまっすぐ進む。燃料は噴射している間だけ減る。&#10;長押しで加速するほど速く高く行けるが、速いほど曲がりにくくなる。チョン押しは安全だが高度は伸びない。&#10;障害物に当たると速度が大きく落ちて耐久が1減る。燃料切れ・耐久0・画面外のいずれかで終了。" data-en="The rocket always flies straight along its nose. Fuel burns only while thrusting.&#10;Holding the thruster builds speed and altitude, but the faster you go the harder it is to turn. Tapping is safe but gets you nowhere.&#10;Hitting an obstacle kills most of your speed and costs one hull point. The flight ends on empty fuel, zero hull, or leaving the screen.">ロケットは先端の向きにまっすぐ進む。燃料は噴射している間だけ減る。
+長押しで加速するほど速く高く行けるが、速いほど曲がりにくくなる。チョン押しは安全だが高度は伸びない。
+障害物に当たると速度が大きく落ちて耐久が1減る。燃料切れ・耐久0・画面外のいずれかで終了。</p>
                     </div>
                     <div class="game-detail-section">
                         <h4 class="game-detail-label" data-ja="制作年" data-en="Year">制作年</h4>
@@ -958,17 +855,12 @@
                     </div>
                     <div class="game-detail-section">
                         <h4 class="game-detail-label" data-ja="開発環境" data-en="Environment">開発環境</h4>
-                        <p>HTML5 Canvas / JavaScript / Claude Code Pro</p>
+                        <p>HTML5 Canvas / JavaScript / Firebase / Claude Code Pro</p>
                     </div>
                     <div class="game-detail-section">
                         <h4 class="game-detail-label" data-ja="使用素材" data-en="Assets">使用素材</h4>
-                        <p data-ja="自機オプション（陰陽玉）：&#10;　ニコニ・コモンズ nc402378「霊夢の陰陽玉2」&#10;弾幕スプライト：&#10;　東方風弾幕素材 Ver.3&#10;効果音（決定音・選択音）：出典確認中&#10;&#10;※判明したものから順次追記します。" data-en="Player option (Yin-Yang orb):&#10;  Niconi Commons nc402378 &quot;Reimu no Onyoudama 2&quot;&#10;Bullet sprites:&#10;  Touhou-style Danmaku Assets Ver.3&#10;Sound effects (confirm / select): source being verified&#10;&#10;* Credits will be added as sources are confirmed.">自機オプション（陰陽玉）：
-　ニコニ・コモンズ nc402378「霊夢の陰陽玉2」
-弾幕スプライト：
-　東方風弾幕素材 Ver.3
-効果音（決定音・選択音）：出典確認中
-
-※判明したものから順次追記します。</p>
+                        <p data-ja="画面はすべて Canvas で描画しており、画像素材は使用していません。&#10;効果音（決定音・選択音）：出典確認中" data-en="Everything on screen is drawn with Canvas — no image assets are used.&#10;Sound effects (confirm / select): source being verified">画面はすべて Canvas で描画しており、画像素材は使用していません。
+効果音（決定音・選択音）：出典確認中</p>
                     </div>
                 </div>
                 <div class="game-detail-right">
@@ -980,9 +872,9 @@
                     </div>
                     <div class="game-detail-section">
                         <h4 class="game-detail-label" data-ja="概要" data-en="Overview">概要</h4>
-                        <p data-ja="ポートフォリオにゲームを埋め込んだら面白いのでは？と思い立ち制作。初めて作ったゲームが東方風シューティング（東方春三校）だったこともあり、そのブラッシュアップも兼ねて挑戦しました。&#10;Webで動かすためDirectXではなくJavaScriptを選択。Claudeを活用しつつ、慣れないJavaScriptながら完成度の高いゲームに仕上げられたと思います。&#10;東方春三校では自機狙い弾とその付随弾のみでしたが、本作ではWay弾・円形弾・ランダム弾など多彩な弾幕パターンを追加。さらにWeb特有の強みを活かし、Firebaseによるオンラインランキング機能も実装しました。" data-en="I thought embedding a playable game in my portfolio would be fun — so I got right to work. Since my first game was a Touhou-style shooter (Touhou Harusankou), this project doubled as a chance to refine that experience.&#10;I chose JavaScript over DirectX to run it on the web. With Claude&apos;s assistance, I was able to build a polished game despite being new to JavaScript.&#10;While Touhou Harusankou only featured aimed bullets with side and rear variants, this game introduces diverse danmaku patterns including spread shots, circular barrages, and random bursts. I also leveraged the web platform to implement an online ranking system powered by Firebase.">ポートフォリオにゲームを埋め込んだら面白いのでは？と思い立ち制作。初めて作ったゲームが東方風シューティング（東方春三校）だったこともあり、そのブラッシュアップも兼ねて挑戦しました。
-Webで動かすためDirectXではなくJavaScriptを選択。Claudeを活用しつつ、慣れないJavaScriptながら完成度の高いゲームに仕上げられたと思います。
-東方春三校では自機狙い弾とその付随弾のみでしたが、本作ではWay弾・円形弾・ランダム弾など多彩な弾幕パターンを追加。さらにWeb特有の強みを活かし、Firebaseによるオンラインランキング機能も実装しました。</p>
+                        <p data-ja="ポートフォリオにそのまま遊べるゲームを埋め込んだら面白いのでは？と思い立って制作しました。Webで動かすため DirectX ではなく JavaScript を選択しています。&#10;狙ったのは「ひとつの操作に駆け引きを持たせる」こと。噴射ボタンは押すだけですが、長押しで速度を上げるほど旋回が鈍くなり、燃料は噴射中だけ減るので、速く飛ぶほど燃料あたりの到達高度は伸びます。つまり攻めるほどスコアは伸び、そのぶん障害物を避けられなくなる——この1点だけでリスクとリターンが成立するように数値を組みました。&#10;描画は画像素材を使わずすべて Canvas で行い、岩の形は座標から毎回同じ形が出るよう生成しています。スコアは Firebase Firestore のオンラインランキングに登録でき、通信に失敗しても localStorage にミラーして表示が途切れないようにしています。" data-en="I thought it would be fun to embed a game you can actually play straight into my portfolio. I chose JavaScript over DirectX so it runs on the web.&#10;The goal was to put a real trade-off inside a single input. The thruster is just one button, but holding it builds speed while making the rocket sluggish to turn — and since fuel burns only while thrusting, flying faster means more altitude per unit of fuel. Push harder and your score climbs, but obstacles become much harder to dodge. The numbers are tuned so that risk and reward come out of that one button.&#10;Everything is drawn with Canvas — no image assets — and each rock generates the same jagged shape every frame from its own seed. Scores go to an online ranking on Firebase Firestore, mirrored to localStorage so the list still shows if the network fails.">ポートフォリオにそのまま遊べるゲームを埋め込んだら面白いのでは？と思い立って制作しました。Webで動かすため DirectX ではなく JavaScript を選択しています。
+狙ったのは「ひとつの操作に駆け引きを持たせる」こと。噴射ボタンは押すだけですが、長押しで速度を上げるほど旋回が鈍くなり、燃料は噴射中だけ減るので、速く飛ぶほど燃料あたりの到達高度は伸びます。つまり攻めるほどスコアは伸び、そのぶん障害物を避けられなくなる——この1点だけでリスクとリターンが成立するように数値を組みました。
+描画は画像素材を使わずすべて Canvas で行い、岩の形は座標から毎回同じ形が出るよう生成しています。スコアは Firebase Firestore のオンラインランキングに登録でき、通信に失敗しても localStorage にミラーして表示が途切れないようにしています。</p>
                     </div>
                 </div>
             </div>
@@ -990,12 +882,10 @@ Webで動かすためDirectXではなくJavaScriptを選択。Claudeを活用し
     </div>
 </div>
 
+
 <!-- フッター -->
 <footer>
-    <!-- 一時非表示（2026-12）: 隠しミニゲームの START ボタン。見た目の作り直しが終わったら下の1行を戻す。
-         このボタンが無い間は js/game.js の gameHidden が立ち、#minigame で直接開くこともできなくなる。
     <button id="game-start-btn" class="game-start-btn">&#9654; START</button>
-    -->
     <p>&copy; 2026 Rikuto Irokawa</p>
 </footer>
 

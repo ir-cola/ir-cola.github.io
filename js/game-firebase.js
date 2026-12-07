@@ -11,7 +11,9 @@ const GameRanking = (function () {
         }
     }
 
-    const ALLOWED_DIFFS = ['easy', 'normal', 'hard', 'lunatic'];
+    // ランキングの区分。現行ミニゲーム(ROCKET CLIMB)は単一ランキングなので 'rocket' のみ。
+    // 旧シューティングの easy/normal/hard/lunatic はスコアの尺度が別物なので引き継がない。
+    const ALLOWED_DIFFS = ['rocket'];
     const SCORE_MAX = 99999999;
     const NAME_MAX = 12;
 
@@ -19,7 +21,7 @@ const GameRanking = (function () {
         // クライアント側でも値域を整える（最終的な防御は Firestore Rules 側）
         var safeName = (typeof name === 'string' ? name : 'AAA').trim().slice(0, NAME_MAX) || 'AAA';
         var safeScore = (typeof score === 'number' && isFinite(score)) ? Math.max(0, Math.min(SCORE_MAX, Math.floor(score))) : 0;
-        var safeDiff = ALLOWED_DIFFS.indexOf(difficulty) >= 0 ? difficulty : 'normal';
+        var safeDiff = ALLOWED_DIFFS.indexOf(difficulty) >= 0 ? difficulty : ALLOWED_DIFFS[0];
 
         const entry = {
             name: safeName,
@@ -57,7 +59,7 @@ const GameRanking = (function () {
 
     async function fetchRanking(difficulty, limit) {
         limit = limit || 10;
-        difficulty = difficulty || 'normal';
+        difficulty = difficulty || ALLOWED_DIFFS[0];
 
         // localStorage側のデータ（常に取得可能、送信直後の自スコアを含む）
         let local = [];
@@ -106,3 +108,8 @@ const GameRanking = (function () {
 
     return { init: init, submitScore: submitScore, fetchRanking: fetchRanking };
 })();
+
+// トップレベルの const は window のプロパティにならないので、明示的に出しておく
+// （game.js は window.GameRanking 経由で参照し、未定義でも落ちないようにしている）。
+window.GameRanking = GameRanking;
+
