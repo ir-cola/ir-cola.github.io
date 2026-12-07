@@ -20,7 +20,7 @@
 /* 画面の高さに収まる範囲で、縦長の比率(400:700)を保って最大化する */
 .game-canvas-wrap {
     position: relative;
-    width: min(400px, 100%, calc((100vh - 240px) * 0.5714));
+    width: min(560px, 100%, calc((100vh - 170px) * 0.5714));
     aspect-ratio: 400 / 700;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -53,7 +53,7 @@
 
 #game-overlay > div {
     width: 100%;
-    max-width: 300px;
+    max-width: 340px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -65,19 +65,21 @@
 
 .game-logo {
     margin: 0;
-    font-family: "Courier New", monospace;
-    font-size: 2.1rem;
+    /* RM Engine のロゴに合わせた、装飾のない幾何学的なサンセリフ */
+    font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    font-size: 2.25rem;
     font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: 0.08em;
+    line-height: 1.0;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;          /* letter-spacing の末尾ぶんを相殺して中央に見せる */
     color: #fff;
-    text-shadow: 0 0 18px rgba(255, 68, 68, 0.7);
 }
 .game-logo span {
     display: block;
     color: var(--accent);
-    font-size: 1.55rem;
-    letter-spacing: 0.22em;
+    font-size: 1.5rem;
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
 }
 
 .game-tagline {
@@ -89,8 +91,10 @@
 
 .game-screen-title {
     margin: 0 0 4px;
-    font-size: 1.1rem;
-    letter-spacing: 0.12em;
+    font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
     color: #fff;
 }
 
@@ -101,22 +105,34 @@
 }
 
 .game-btn {
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 0.85rem;
-    letter-spacing: 0.06em;
+    padding: 9px 14px;
+    background: #2b2b30;
+    border: 1px solid #3a3a42;
+    border-radius: 2px;              /* RM Engine と同じ、ほぼ角のまま */
+    color: #d8d8dd;
+    font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background 0.18s, border-color 0.18s, color 0.18s;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 .game-btn:hover,
 .game-btn:focus-visible {
-    background: rgba(255, 68, 68, 0.14);
+    background: #35353c;
+    border-color: #4a4a54;
+    color: #fff;
+}
+/* 主ボタン（RM Engine Hub の「新規作成」と同じ赤ベタ） */
+.game-btn.primary {
+    background: var(--accent);
     border-color: var(--accent);
     color: #fff;
+    font-weight: 600;
+}
+.game-btn.primary:hover,
+.game-btn.primary:focus-visible {
+    background: #ff5c5c;
+    border-color: #ff5c5c;
 }
 
 .game-hint {
@@ -149,9 +165,9 @@
     flex: 1;
     min-width: 0;
     padding: 8px 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    background: #202024;
+    border: 1px solid #3a3a42;
+    border-radius: 2px;
     color: var(--text);
     font-family: "Courier New", monospace;
     font-size: 0.9rem;
@@ -210,7 +226,7 @@
 /* ===== モバイル操作ボタン（タッチ端末のみ） ===== */
 .game-mobile-controls {
     display: none;
-    width: min(400px, 100%);
+    width: min(560px, 100%);
     gap: 10px;
 }
 .gm-btn {
@@ -283,6 +299,6 @@
 
 @media (max-width: 768px) {
     .game-body { padding: 56px 16px 20px; gap: 22px; }
-    .game-canvas-wrap { width: min(400px, 100%, calc((100vh - 280px) * 0.5714)); }
+    .game-canvas-wrap { width: min(420px, 100%, calc((100vh - 260px) * 0.5714)); }
     .game-detail-grid { grid-template-columns: 1fr; gap: 0; }
 }

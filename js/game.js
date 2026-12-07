@@ -49,21 +49,30 @@
     var TURN_FLOOR = 0.28;         // 最高速でも base の何割は曲がれるか
     var FUEL_MAX = 100;
     var FUEL_BURN = 0.075;         // 噴射1フレームあたり（≒22秒ぶん）
-    var HULL_MAX = 3;
+    var HULL_MAX = 100;            // 耐久は数値。ぶつかった速度に応じて削れる
+    var IMPACT_BASE = 6;           // 衝突ダメージ = BASE + 速度 * K
+    var IMPACT_K = 9.2;            //   → 全速(9.0)で約89、低速(2.0)で約24。全速衝突はほぼ即死
     var HIT_SPEED_MUL = 0.2;       // 衝突で速度が「著しく落ちる」
     var INVULN = 45;
     var ROCKET_R = 7;              // 当たり半径
     var PX_PER_M = 10;             // 10px = 1m
     var BAND = 150;                // 障害物をこの高さごとに生成
     var CAM_Y_RATIO = 0.62;        // ロケットを画面のどのあたりに置くか（下寄り＝上が見える）
+    // 重力は「加速度」。vg に毎フレーム足して減衰 0.99 を掛けるので、
+    // 地上での落下速度は概ね GRAVITY/(1-0.99) = 3.0 px/F に落ち着く（最大噴射 9.0 に対して1/3）。
+    var GRAVITY = 0.03;            // 地上付近の重力。噴射しないと上がらず落ちる
+    var GRAVITY_FADE_M = 700;      // この高度で重力がほぼ 0 になる（以降は慣性だけの宇宙空間）
+    var CLOUD_LO_M = 140;          // 雲が出始める高度
+    var CLOUD_HI_M = 1150;         // 雲を抜ける高度
+    var SPACE_M = 2600;            // ここまでで完全に宇宙の色になる
     var RANK_KEY = 'rocket';       // ランキングの区分（旧シューティングのスコアと混ざらないよう別キー）
 
     // ===== 状態 =====
     var STATE = { TITLE: 0, PLAY: 1, PAUSE: 2, OVER: 3, RANK: 4 };
     var state = STATE.TITLE;
-    var rocket, obstacles, stars, particles;
+    var rocket, obstacles, stars, clouds, particles;
     var camY, startY, bestY, score, hiScore = 0, bandY, frame, invuln, shake;
-    var rafId = null, lastResult = null, submitted = false;
+    var rafId = null, lastResult = null, submitted = false, lastDmg = null;
     var keys = {}, touch = { left: false, right: false, thrust: false };
 
     try { hiScore = parseInt(localStorage.getItem('rocketHiScore') || '0', 10) || 0; } catch (e) { hiScore = 0; }
@@ -84,7 +93,7 @@
 
     // ===== 初期化 =====
     function resetGame() {
-        rocket = { x: W / 2, y: 0, angle: 0, speed: 0, fuel: FUEL_MAX, hull: HULL_MAX };
+        rocket = { x: W / 2, y: -20, angle: 0, speed: 0, vg: 0, fuel: FUEL_MAX, hull: HULL_MAX };
         startY = 0;
         bestY = 0;
         camY = rocket.y - H * CAM_Y_RATIO;
@@ -96,7 +105,9 @@
         invuln = 60;                  // 打ち上げ直後は無敵
         shake = 0;
         submitted = false;
+        lastDmg = null;
         buildStars();
+        buildClouds();
         while (bandY > camY - H * 2) fillBand();
     }
 
@@ -113,11 +124,30 @@
         }
     }
 
+    // 雲。地上と宇宙のあいだの層にだけ置く（ワールド座標なのでスクロールで流れる）
+    function buildClouds() {
+        clouds = [];
+        var lo = startY - CLOUD_LO_M * PX_PER_M;
+        var hi = startY - CLOUD_HI_M * PX_PER_M;
+        for (var i = 0; i < 90; i++) {
+            clouds.push({
+                x: Math.random() * (W + 160) - 80,
+                y: hi + Math.random() * (lo - hi),
+                s: 0.55 + Math.random() * 1.1,
+                a: 0.3 + Math.random() * 0.5,
+                seed: Math.random() * 100
+            });
+        }
+        clouds.sort(function (a, b) { return a.s - b.s; });   // 小さい(遠い)ものから描く
+    }
+
     // 高度が上がるほど障害物を増やす
     function fillBand() {
         var alt = Math.max(0, (startY - bandY) / PX_PER_M);
-        var n = 1 + Math.min(3, Math.floor(alt / 420));
-        if (Math.random() < 0.35) n++;
+        // 発射直後は邪魔しない。高度とともに少しずつ増やす（増えすぎると避けようがなくなる）
+        if (alt < 90) { bandY -= BAND; return; }
+        var n = 1 + Math.min(2, Math.floor((alt - 90) / 800));
+        if (Math.random() < 0.3) n++;
         for (var i = 0; i < n; i++) {
             var r = 14 + Math.random() * 20;
             obstacles.push({
@@ -155,6 +185,7 @@
         frame += dt;
         if (invuln > 0) invuln -= dt;
         if (shake > 0) shake *= Math.pow(0.86, dt);
+        if (lastDmg) { lastDmg.t -= dt; if (lastDmg.t <= 0) lastDmg = null; }
 
         // --- 噴射 ---
         var thrusting = thrustHeld() && rocket.fuel > 0;
@@ -174,6 +205,14 @@
         // --- 先端の向きにまっすぐ進む ---
         rocket.x += Math.sin(rocket.angle) * rocket.speed * dt;
         rocket.y -= Math.cos(rocket.angle) * rocket.speed * dt;
+
+        // --- 重力。地上付近だけ効き、高度とともに消える ---
+        // 噴射で進む量とは別に落下速度 vg を溜める。地上では噴射し続けないと上がれず、
+        // 高度が上がると g≈0 になって、慣性だけで飛ぶ宇宙空間の挙動に変わる。
+        var altM = Math.max(0, (startY - rocket.y) / PX_PER_M);
+        var g = GRAVITY * Math.max(0, 1 - altM / GRAVITY_FADE_M);
+        rocket.vg = (rocket.vg + g * dt) * Math.pow(0.99, dt);
+        rocket.y += rocket.vg * dt;
 
         // --- カメラ・高度 ---
         var targetCam = rocket.y - H * CAM_Y_RATIO;
@@ -198,14 +237,18 @@
         // --- ゲームオーバー判定 ---
         if (rocket.hull <= 0) return gameOver('CRASHED');
         if (rocket.fuel <= 0 && rocket.speed <= 0.05) return gameOver('OUT OF FUEL');
+        if (rocket.y > startY - 6) return gameOver('CRASHED');          // 地面に落ちた
         if (rocket.x < -30 || rocket.x > W + 30 || rocket.y > camY + H + 60) return gameOver('LOST');
     }
 
     function hit(o) {
+        // ぶつかった瞬間の速度でダメージが決まる。速く飛ぶほど一撃が重い
+        var dmg = Math.round(IMPACT_BASE + rocket.speed * IMPACT_K);
         rocket.speed *= HIT_SPEED_MUL;
-        rocket.hull--;
+        rocket.hull = Math.max(0, rocket.hull - dmg);
+        lastDmg = { v: dmg, t: 50 };
         invuln = INVULN;
-        shake = 14;
+        shake = Math.min(22, 6 + dmg * 0.18);
         playSE('select');
         for (var i = 0; i < 18; i++) spawnParticle(rocket.x, rocket.y, '#ff8844', 2 + Math.random() * 3);
         // 当たった側へ軽く押し出して、めり込んだまま連続ヒットしないようにする
@@ -243,6 +286,8 @@
 
         drawSky();
         drawStars();
+        drawClouds();
+        drawGround();
         drawObstacles();
         drawParticles();
         drawRocket();
@@ -251,13 +296,28 @@
         drawHud();
     }
 
-    // 高度が上がるほど空が暗くなる（地上の藍 → 宇宙の黒）
+    // 空の色。地上の青空 → だんだん濃く → 宇宙の黒。高度で止まり木（stop）を補間する
+    var SKY_STOPS = [
+        { m: 0,    top: '#5aa9e6', bot: '#cfe9fb' },   // 地上: 青空
+        { m: 350,  top: '#2f6fb5', bot: '#8cc6ef' },
+        { m: 900,  top: '#15356e', bot: '#4a84c0' },   // 雲の上
+        { m: 1700, top: '#0a1838', bot: '#152a56' },   // 成層圏
+        { m: 2600, top: '#03040c', bot: '#080b1c' }    // 宇宙
+    ];
+    function skyAt(alt) {
+        var a = SKY_STOPS[0], b = SKY_STOPS[SKY_STOPS.length - 1];
+        for (var i = 0; i < SKY_STOPS.length - 1; i++) {
+            if (alt <= SKY_STOPS[i + 1].m) { a = SKY_STOPS[i]; b = SKY_STOPS[i + 1]; break; }
+            a = b = SKY_STOPS[SKY_STOPS.length - 1];
+        }
+        var t = (b.m === a.m) ? 0 : Math.max(0, Math.min(1, (alt - a.m) / (b.m - a.m)));
+        return [mix(a.top, b.top, t), mix(a.bot, b.bot, t)];
+    }
     function drawSky() {
-        var alt = score;
-        var k = Math.min(1, alt / 2500);
+        var c = skyAt(score);
         var g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, mix('#0a0a18', '#000004', k));
-        g.addColorStop(1, mix('#1d2448', '#05060f', k));
+        g.addColorStop(0, c[0]);
+        g.addColorStop(1, c[1]);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
     }
@@ -269,12 +329,64 @@
         return 'rgb(' + r + ',' + gg + ',' + bb + ')';
     }
 
+    // 雲。CLOUD_LO_M 〜 CLOUD_HI_M の層にだけ浮いていて、昇ると抜けていく
+    function drawClouds() {
+        if (!clouds) return;
+        for (var i = 0; i < clouds.length; i++) {
+            var c = clouds[i];
+            var y = c.y - camY;
+            if (y < -140 || y > H + 140) continue;
+            ctx.save();
+            ctx.globalAlpha = c.a;
+            ctx.fillStyle = '#ffffff';
+            // 円をいくつか重ねてもこもこにする。seed から決めるので毎フレーム同じ形
+            for (var k = 0; k < 5; k++) {
+                var ox = (Math.sin(c.seed + k * 1.7) * 34) * c.s;
+                var oy = (Math.cos(c.seed + k * 2.3) * 9) * c.s;
+                var r = (16 + Math.abs(Math.sin(c.seed + k)) * 16) * c.s;
+                ctx.beginPath(); ctx.arc(c.x + ox, y + oy, r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 地面。打ち上げ地点より下だけに描く
+    function drawGround() {
+        var gy = startY - camY;
+        if (gy > H + 40) return;
+        ctx.save();
+        // 遠くの山
+        ctx.fillStyle = '#2b3a4a';
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        for (var x = 0; x <= W; x += 40) {
+            ctx.lineTo(x, gy - 18 - Math.abs(Math.sin(x * 0.07)) * 26);
+        }
+        ctx.lineTo(W, gy); ctx.closePath(); ctx.fill();
+        // 地面
+        var g = ctx.createLinearGradient(0, gy, 0, gy + 90);
+        g.addColorStop(0, '#3d4a35');
+        g.addColorStop(1, '#1b2118');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, gy, W, H);
+        // 発射台
+        ctx.fillStyle = '#555c66';
+        ctx.fillRect(W / 2 - 26, gy - 6, 52, 8);
+        ctx.fillStyle = '#3a4049';
+        ctx.fillRect(W / 2 - 30, gy - 2, 60, 6);
+        ctx.restore();
+    }
+
     function drawStars() {
+        // 青空のうちは見えない。高度が上がるにつれて浮かび上がる
+        var vis = Math.max(0, Math.min(1, (score - 800) / 1400));
+        if (vis <= 0) return;
         for (var i = 0; i < stars.length; i++) {
             var s = stars[i];
             // 視差: 遠い星ほどゆっくり流れる。画面からはみ出したら上へ巻き戻す
             var y = ((s.y - camY * s.z) % (H * 2) + H * 2) % (H * 2) - H * 0.5;
-            ctx.globalAlpha = 0.25 + s.z * 0.55;
+            ctx.globalAlpha = (0.25 + s.z * 0.55) * vis;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath(); ctx.arc(s.x, y, s.r * s.z, 0, Math.PI * 2); ctx.fill();
         }
@@ -365,6 +477,12 @@
 
     function drawHud() {
         ctx.save();
+        // 青空の上でも白文字が読めるよう、上部に薄い暗幕を敷く
+        var hg = ctx.createLinearGradient(0, 0, 0, 92);
+        hg.addColorStop(0, 'rgba(0,0,0,0.42)');
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, 0, W, 92);
         ctx.font = 'bold 13px "Courier New", monospace';
         ctx.textBaseline = 'top';
 
@@ -391,13 +509,19 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
 
-        // 耐久
+        // 耐久（数値 + バー）
+        var hy = by + 17;
         ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.fillText('HULL', bx, by + 16);
-        for (var i = 0; i < HULL_MAX; i++) {
-            ctx.fillStyle = i < rocket.hull ? '#ff4444' : 'rgba(255,255,255,0.16)';
-            ctx.fillRect(bx + 38 + i * 15, by + 16, 11, 10);
-        }
+        ctx.fillText('HULL', bx, hy);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(bx + 32, hy + 1, bw - 62, 7);
+        var hp = rocket.hull / HULL_MAX;
+        ctx.fillStyle = hp > 0.5 ? '#9fe870' : (hp > 0.22 ? '#ffb800' : '#ff4444');
+        ctx.fillRect(bx + 32, hy + 1, (bw - 62) * hp, 7);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.ceil(rocket.hull), bx + bw, hy);
+        ctx.textAlign = 'left';
 
         // 速度（長押しの手応えを見せる）
         var sw = 120, sy2 = by + 38;
@@ -407,6 +531,17 @@
         ctx.fillRect(bx + 32, sy2 + 1, sw - 32, 7);
         ctx.fillStyle = '#9fe870';
         ctx.fillRect(bx + 32, sy2 + 1, (sw - 32) * (rocket.speed / SPEED_MAX), 7);
+
+        // ぶつかった瞬間のダメージを数字で出す（速度で変わるのが分かるように）
+        if (lastDmg) {
+            ctx.globalAlpha = Math.min(1, lastDmg.t / 22);
+            ctx.fillStyle = '#ff5555';
+            ctx.font = 'bold 22px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('-' + lastDmg.v, W / 2, H * 0.3);
+            ctx.textAlign = 'left';
+            ctx.globalAlpha = 1;
+        }
         ctx.restore();
     }
 
